@@ -58,6 +58,7 @@ void ProvisioningServer::handleInfo()
     doc["provisioned"] = wifi->isConnected();
     doc["staIp"] = WiFi.localIP().toString();
     doc["backendUrl"] = wifi->getBackendUrl();
+    doc["hasEdgeKey"] = wifi->getEdgeKey().length() > 0;
 
     String body;
     serializeJson(doc, body);
@@ -84,10 +85,12 @@ void ProvisioningServer::handleProvision()
     String ssid = doc["ssid"] | "";
     String password = doc["password"] | "";
     String backendUrl = doc["backendUrl"] | "";
+    String edgeKey = doc["edgeKey"] | "";
 
     ssid.trim();
     password.trim();
     backendUrl.trim();
+    edgeKey.trim();
 
     if (ssid.length() == 0)
     {
@@ -102,6 +105,7 @@ void ProvisioningServer::handleProvision()
         }
 
         wifi->saveBackendUrl(backendUrl);
+        wifi->saveEdgeKey(edgeKey);
 
         JsonDocument response;
         response["success"] = true;
@@ -115,6 +119,7 @@ void ProvisioningServer::handleProvision()
         return;
     }
 
+    wifi->saveEdgeKey(edgeKey);
     wifi->saveCredentials(ssid, password, backendUrl);
 
     JsonDocument response;

@@ -114,6 +114,11 @@ void ApiService::publish(const SensorData& data)
     }
 
     http.addHeader("Content-Type", "application/json");
+    const String edgeKey = wifi->getEdgeKey();
+    if (edgeKey.length() > 0)
+    {
+        http.addHeader("X-Edge-Key", edgeKey);
+    }
     code = http.POST(payload);
 
     Serial.print("API ingest ");

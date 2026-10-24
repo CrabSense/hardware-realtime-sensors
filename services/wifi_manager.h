@@ -19,6 +19,7 @@ public:
     );
 
     void saveBackendUrl(const String& backendUrl);
+    void saveEdgeKey(const String& edgeKey);
 
     void clearCredentials();
 
@@ -26,6 +27,7 @@ public:
     String getApName();
     String getMacAddress();
     String getBackendUrl();
+    String getEdgeKey();
     String getDeviceCode();
 
 private:
@@ -34,6 +36,7 @@ private:
     String ssid;
     String password;
     String backendUrl;
+    String edgeKey;
     bool provisioningMode = false;
 
     void startProvisioningAP();

@@ -8,6 +8,7 @@ void WifiManager::begin()
     ssid = preferences.getString("ssid", "");
     password = preferences.getString("password", "");
     backendUrl = preferences.getString("backend", DEFAULT_BACKEND_URL);
+    edgeKey = preferences.getString("edgeKey", "");
 }
 
 bool WifiManager::connect()
@@ -111,6 +112,17 @@ void WifiManager::saveBackendUrl(const String& url)
     backendUrl = url;
 }
 
+void WifiManager::saveEdgeKey(const String& key)
+{
+    if (key.length() == 0)
+    {
+        return;
+    }
+
+    preferences.putString("edgeKey", key);
+    edgeKey = key;
+}
+
 void WifiManager::clearCredentials()
 {
     preferences.remove("ssid");
@@ -160,6 +172,11 @@ String WifiManager::getMacAddress()
 String WifiManager::getBackendUrl()
 {
     return backendUrl;
+}
+
+String WifiManager::getEdgeKey()
+{
+    return edgeKey;
 }
 
 String WifiManager::getDeviceCode()

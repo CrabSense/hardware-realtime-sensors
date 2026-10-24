@@ -21,6 +21,13 @@ public:
     void saveBackendUrl(const String& backendUrl);
     void saveEdgeKey(const String& edgeKey);
 
+    /// Thử Wi-Fi mới. Fail thì giữ SSID/password cũ.
+    bool applyCredentials(
+        const String& newSsid,
+        const String& newPassword,
+        const String& newBackendUrl = ""
+    );
+
     void clearCredentials();
 
     String getDeviceId();
@@ -29,6 +36,8 @@ public:
     String getBackendUrl();
     String getEdgeKey();
     String getDeviceCode();
+    String getSsid();
+    String getLastError();
 
 private:
     Preferences preferences;
@@ -37,7 +46,9 @@ private:
     String password;
     String backendUrl;
     String edgeKey;
+    String lastError;
     bool provisioningMode = false;
 
     void startProvisioningAP();
+    bool waitForConnection(uint32_t timeoutMs);
 };

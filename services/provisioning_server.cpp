@@ -18,11 +18,48 @@ void ProvisioningServer::sendCors()
     server.sendHeader("Connection", "close");
 }
 
-void ProvisioningServer::begin(WifiManager* wifiManager)
+namespace {
+const char* alertLevelName(AlertLevel level)
+{
+    switch (level)
+    {
+        case NORMAL:
+            return "normal";
+        case WARNING:
+            return "warning";
+        case DANGER:
+            return "danger";
+        case SENSOR_ERROR:
+            return "sensor_error";
+    }
+    return "sensor_error";
+}
+
+void writeLimits(JsonObject obj, const AlertLimits& limits)
+{
+    obj["tempDangerLow"] = limits.tempDangerLow;
+    obj["tempWarnLow"] = limits.tempWarnLow;
+    obj["tempWarnHigh"] = limits.tempWarnHigh;
+    obj["tempDangerHigh"] = limits.tempDangerHigh;
+    obj["phDangerLow"] = limits.phDangerLow;
+    obj["phWarnLow"] = limits.phWarnLow;
+    obj["phWarnHigh"] = limits.phWarnHigh;
+    obj["phDangerHigh"] = limits.phDangerHigh;
+}
+}
+
+void ProvisioningServer::begin(WifiManager* wifiManager, WaterAlert* waterAlert)
 {
     wifi = wifiManager;
+    alerts = waterAlert;
 
     server.on("/api/info", HTTP_GET, [this]() { handleInfo(); });
+    server.on("/api/alert-config", HTTP_GET, [this]() { handleAlertConfigGet(); });
+    server.on("/api/alert-config", HTTP_OPTIONS, [this]() {
+        sendCors();
+        server.send(204);
+    });
+    server.on("/api/alert-config", HTTP_POST, [this]() { handleAlertConfigPost(); });
     server.on("/api/provision", HTTP_OPTIONS, [this]() {
         sendCors();
         server.send(204);
@@ -102,12 +139,90 @@ void ProvisioningServer::handleInfo()
     };
     addSensor(SENSOR_CODE_TEMP_SUFFIX, "Temperature", "C", "SPI", MAX31865_CS, "MAX31865 CS");
     addSensor(SENSOR_CODE_PH_SUFFIX, "pH", "pH", "ADC", PH_PIN, "GPIO4");
-    addSensor(SENSOR_CODE_TDS_SUFFIX, "Salinity", "ppt", "ADC", SALINITY_PIN, "GPIO5");
+    addSensor(SENSOR_CODE_TDS_SUFFIX, "TDS", "ppm", "ADC", TDS_PIN, "GPIO5");
     doc["sensorCount"] = sensors.size();
-    doc["outputCount"] = 0;
+
+    JsonObject alert = doc["alert"].to<JsonObject>();
+    alert["level"] = alertLevelName(alerts->last().level);
+    alert["temp"] = alertLevelName(alerts->last().tempLevel);
+    alert["ph"] = alertLevelName(alerts->last().phLevel);
+    alert["tdsUsed"] = false;
+    JsonObject leds = alert["leds"].to<JsonObject>();
+    leds["red"] = LED_RED;
+    leds["yellow"] = LED_YELLOW;
+    leds["green"] = LED_GREEN;
+    writeLimits(alert["limits"].to<JsonObject>(), alerts->limits());
+    doc["outputCount"] = 3;
 
     String body;
     serializeJson(doc, body);
+    server.send(200, "application/json", body);
+}
+
+void ProvisioningServer::handleAlertConfigGet()
+{
+    sendCors();
+    JsonDocument doc;
+    doc["success"] = true;
+    doc["level"] = alertLevelName(alerts->last().level);
+    writeLimits(doc["limits"].to<JsonObject>(), alerts->limits());
+
+    String body;
+    serializeJson(doc, body);
+    server.send(200, "application/json", body);
+}
+
+void ProvisioningServer::handleAlertConfigPost()
+{
+    sendCors();
+
+    JsonDocument doc;
+    DeserializationError err = deserializeJson(doc, server.arg("plain"));
+    if (err)
+    {
+        server.send(400, "application/json", "{\"success\":false,\"message\":\"Invalid JSON\"}");
+        return;
+    }
+
+    AlertLimits limits = alerts->limits();
+    JsonObject src = doc.as<JsonObject>();
+    if (src["limits"].is<JsonObject>())
+    {
+        src = src["limits"].as<JsonObject>();
+    }
+
+    auto take = [&](const char* key, float& dest) {
+        if (src[key].is<float>() || src[key].is<int>())
+        {
+            dest = src[key].as<float>();
+        }
+    };
+    take("tempDangerLow", limits.tempDangerLow);
+    take("tempWarnLow", limits.tempWarnLow);
+    take("tempWarnHigh", limits.tempWarnHigh);
+    take("tempDangerHigh", limits.tempDangerHigh);
+    take("phDangerLow", limits.phDangerLow);
+    take("phWarnLow", limits.phWarnLow);
+    take("phWarnHigh", limits.phWarnHigh);
+    take("phDangerHigh", limits.phDangerHigh);
+
+    if (!alerts->setLimits(limits))
+    {
+        server.send(
+            400,
+            "application/json",
+            "{\"success\":false,\"message\":\"Danger band must be wider than warning\"}"
+        );
+        return;
+    }
+
+    JsonDocument response;
+    response["success"] = true;
+    response["message"] = "Alert limits saved";
+    writeLimits(response["limits"].to<JsonObject>(), alerts->limits());
+
+    String body;
+    serializeJson(response, body);
     server.send(200, "application/json", body);
 }
 

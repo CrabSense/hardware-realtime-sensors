@@ -19,22 +19,28 @@ SensorData SensorManager::read() {
 
     data.temperature =
         temperatureSensor.readTemperature();
+    data.rtdOhm =
+        temperatureSensor.lastRtdOhm();
+    data.rtdFault =
+        temperatureSensor.lastFault();
 
     data.ph =
         phSensor.readPH();
     data.phMilliVolts =
         phSensor.lastMilliVolts();
 
-    data.ecMs =
-        tdsSensor.readEcMs(data.temperature);
-    data.tdsPpt =
-        data.ecMs * EC_TO_PPT;
     data.tdsPpm =
-        data.tdsPpt * 1000.0f;
+        tdsSensor.readTdsPpm(data.temperature);
+    data.tdsInRange =
+        tdsSensor.isInRange();
     data.tdsMilliVolts =
         tdsSensor.lastMilliVolts();
     data.salinitySaturated =
         tdsSensor.isSaturated();
+    data.ecMs =
+        tdsSensor.readEcFromLast(data.temperature);
+    data.tdsPpt =
+        data.ecMs * EC_TO_PPT;
 
     return data;
 }

@@ -13,6 +13,9 @@ struct SensorData {
     float tdsMilliVolts;
     float ecMs;
     bool salinitySaturated;
+    bool tdsInRange;
+    float rtdOhm;
+    uint8_t rtdFault;
 };
 
 class SensorManager {

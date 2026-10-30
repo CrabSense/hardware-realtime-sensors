@@ -1,6 +1,6 @@
 #pragma once
 
-#define FIRMWARE_VERSION "1.0.2"
+#define FIRMWARE_VERSION "1.0.3"
 #define CONTROLLER_TYPE "realtime_sensor"
 
 #define WIFI_CONNECT_TIMEOUT_MS 25000
@@ -25,3 +25,17 @@
 #define EC_REF        200.0f
 #define EC_TO_PPT     0.64f
 #define EC_SAT_MV     3000.0f
+
+// Gravity TDS SEN0244: công thức DFRobot chỉ đúng khoảng 0–1000 ppm.
+#define TDS_VALID_MAX_MV   2300.0f
+#define TDS_VALID_MAX_PPM  1000.0f
+
+// Ngưỡng nuôi cua. Danger phải rộng hơn warning.
+#define ALERT_TEMP_DANGER_LOW   24.0f
+#define ALERT_TEMP_WARN_LOW     26.0f
+#define ALERT_TEMP_WARN_HIGH    30.0f
+#define ALERT_TEMP_DANGER_HIGH  32.0f
+#define ALERT_PH_DANGER_LOW     7.0f
+#define ALERT_PH_WARN_LOW       7.5f
+#define ALERT_PH_WARN_HIGH      8.5f
+#define ALERT_PH_DANGER_HIGH    8.8f

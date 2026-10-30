@@ -19,6 +19,7 @@ public:
     );
 
     void saveBackendUrl(const String& backendUrl);
+    void saveEdgeKey(const String& edgeKey);
 
     /// Thử Wi-Fi mới. Fail thì giữ SSID/password cũ.
     bool applyCredentials(
@@ -33,6 +34,7 @@ public:
     String getApName();
     String getMacAddress();
     String getBackendUrl();
+    String getEdgeKey();
     String getDeviceCode();
     String getSsid();
     String getLastError();
@@ -43,6 +45,7 @@ private:
     String ssid;
     String password;
     String backendUrl;
+    String edgeKey;
     String lastError;
     bool provisioningMode = false;
 

@@ -5,6 +5,7 @@
 #include <WiFiClientSecure.h>
 #include <ArduinoJson.h>
 #include <time.h>
+#include <esp_system.h>
 
 void ApiService::begin(WifiManager* wifiManager, SensorManager* sensorManager)
 {
@@ -73,6 +74,7 @@ void ApiService::publish(const SensorData& data)
 
     String deviceCode = wifi->getDeviceCode();
     String measuredAt = isoNow();
+    if (measuredAt.isEmpty()) { Serial.println("API skip: clock not synchronized"); return; }
 
     JsonDocument doc;
     JsonArray measurements = doc["measurements"].to<JsonArray>();
@@ -84,15 +86,16 @@ void ApiService::publish(const SensorData& data)
         item["value"] = value;
         item["unit"] = unit;
         item["ipAddress"] = WiFi.localIP().toString();
-        if (measuredAt.length() > 0)
-        {
-            item["measuredAt"] = measuredAt;
-        }
+        item["measuredAt"] = measuredAt;
+        char eventId[33];
+        snprintf(eventId, sizeof(eventId), "%08lx%08lx%08lx%08lx", (unsigned long)esp_random(), (unsigned long)esp_random(), (unsigned long)esp_random(), (unsigned long)esp_random());
+        item["eventId"] = eventId;
     };
 
-    add(SENSOR_CODE_TEMP_SUFFIX, data.temperature, "C");
-    add(SENSOR_CODE_PH_SUFFIX, data.ph, "pH");
-    add(SENSOR_CODE_TDS_SUFFIX, data.tdsPpt, "ppt");
+    if (data.temperatureValid) add(SENSOR_CODE_TEMP_SUFFIX, data.temperature, "C");
+    if (data.phValid) add(SENSOR_CODE_PH_SUFFIX, data.ph, "pH");
+    if (data.salinityValid) add(SENSOR_CODE_TDS_SUFFIX, data.tdsPpt, "ppt");
+    if (measurements.size() == 0) { Serial.println("API skip: no valid measurements"); return; }
 
     String payload;
     serializeJson(doc, payload);
@@ -105,26 +108,37 @@ void ApiService::publish(const SensorData& data)
 
     if (url.startsWith("https://"))
     {
-        secure.setInsecure();
-        http.begin(secure, url);
+#ifdef CRABSENSE_CA_PEM
+        secure.setCACert(CRABSENSE_CA_PEM);
+        if (!http.begin(secure, url)) return;
+#else
+        Serial.println("API skip: configure trusted CA for HTTPS");
+        return;
+#endif
     }
     else
     {
-        http.begin(url);
+#ifdef CRABSENSE_ALLOW_INSECURE_LAB_HTTP
+        if (!http.begin(url)) return;
+#else
+        Serial.println("API skip: HTTPS required");
+        return;
+#endif
     }
 
     http.addHeader("Content-Type", "application/json");
     const String edgeKey = wifi->getEdgeKey();
     if (edgeKey.length() > 0)
     {
-        http.addHeader("X-Edge-Key", edgeKey);
+        http.addHeader("X-Device-Key", edgeKey);
+        http.addHeader("X-Edge-Protocol", "2");
     }
+    else { http.end(); Serial.println("API skip: device credential required"); return; }
     code = http.POST(payload);
 
     Serial.print("API ingest ");
     Serial.print(code);
-    Serial.print(" ");
-    Serial.println(http.getString());
+    Serial.println();
 
     http.end();
 }

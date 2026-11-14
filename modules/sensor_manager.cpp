@@ -1,6 +1,7 @@
 #include "sensor_manager.h"
 #include "../config/pins.h"
 #include "../config/settings.h"
+#include <cmath>
 
 SensorManager::SensorManager()
     : phSensor(PH_PIN),
@@ -8,14 +9,14 @@ SensorManager::SensorManager()
 
 void SensorManager::begin() {
 
-    temperatureSensor.begin();
+    temperatureReady = temperatureSensor.begin();
     phSensor.begin();
     tdsSensor.begin();
 }
 
 SensorData SensorManager::read() {
 
-    SensorData data;
+    SensorData data{};
 
     data.temperature =
         temperatureSensor.readTemperature();
@@ -42,5 +43,14 @@ SensorData SensorManager::read() {
     data.tdsPpt =
         data.ecMs * EC_TO_PPT;
 
+    data.temperatureValid = temperatureReady && data.rtdFault == 0 && std::isfinite(data.temperature)
+        && data.temperature >= 0 && data.temperature <= 60 && data.rtdOhm > 0;
+    data.phValid = std::isfinite(data.ph) && data.ph >= 0 && data.ph <= 14
+        && data.phMilliVolts >= 50 && data.phMilliVolts < 3000;
+    // EC->salinity is an estimate, not TDS ppm. Never publish saturation or
+    // compensation using a failed temperature probe.
+    data.salinityValid = data.temperatureValid && data.temperature <= 40
+        && !data.salinitySaturated && data.tdsMilliVolts >= 50
+        && std::isfinite(data.tdsPpt) && data.tdsPpt >= 0;
     return data;
 }

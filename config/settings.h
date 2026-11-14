@@ -1,6 +1,6 @@
 #pragma once
 
-#define FIRMWARE_VERSION "1.0.3"
+#define FIRMWARE_VERSION "1.0.4"
 #define CONTROLLER_TYPE "realtime_sensor"
 
 #define WIFI_CONNECT_TIMEOUT_MS 25000

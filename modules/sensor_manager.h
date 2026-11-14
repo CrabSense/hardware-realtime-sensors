@@ -16,6 +16,9 @@ struct SensorData {
     bool tdsInRange;
     float rtdOhm;
     uint8_t rtdFault;
+    bool temperatureValid;
+    bool phValid;
+    bool salinityValid;
 };
 
 class SensorManager {
@@ -26,6 +29,7 @@ public:
     SensorData read();
 
 private:
+    bool temperatureReady = false;
     TemperatureSensor temperatureSensor;
     PHSensor phSensor;
     TDSSensor tdsSensor;

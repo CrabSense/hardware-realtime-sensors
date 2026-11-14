@@ -34,6 +34,7 @@ void ApiService::loop()
     }
 
     lastPublishMs = now;
+    if (isoNow().isEmpty()) configTime(0, 0, "pool.ntp.org", "time.nist.gov");
     publish(sensors->read());
 }
 

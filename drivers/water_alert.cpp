@@ -124,18 +124,8 @@ AlertLevel WaterAlert::classify(
 AlertResult WaterAlert::evaluate(const SensorData& data) {
     AlertResult result{};
 
-    const bool tempReadingOk = isfinite(data.temperature)
-        && data.rtdFault == 0
-        && data.rtdOhm >= 70.0f
-        && data.rtdOhm <= 200.0f
-        && data.temperature > -20.0f
-        && data.temperature < 80.0f;
-    const bool phReadingOk = isfinite(data.ph)
-        && isfinite(data.phMilliVolts)
-        && data.ph >= 0.0f
-        && data.ph <= 14.0f
-        && data.phMilliVolts >= 100.0f
-        && data.phMilliVolts <= 3200.0f;
+    const bool tempReadingOk = data.temperatureValid;
+    const bool phReadingOk = data.phValid;
 
     result.tempFault = !tempReadingOk;
     result.phFault = !phReadingOk;

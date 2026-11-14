@@ -44,9 +44,9 @@ SensorData SensorManager::read() {
         data.ecMs * EC_TO_PPT;
 
     data.temperatureValid = temperatureReady && data.rtdFault == 0 && std::isfinite(data.temperature)
-        && data.temperature >= 0 && data.temperature <= 60 && data.rtdOhm > 0;
+        && data.temperature >= 0 && data.temperature <= 60 && data.rtdOhm >= 70 && data.rtdOhm <= 200;
     data.phValid = std::isfinite(data.ph) && data.ph >= 0 && data.ph <= 14
-        && data.phMilliVolts >= 50 && data.phMilliVolts < 3000;
+        && data.phMilliVolts >= 100 && data.phMilliVolts < 3000;
     // EC->salinity is an estimate, not TDS ppm. Never publish saturation or
     // compensation using a failed temperature probe.
     data.salinityValid = data.temperatureValid && data.temperature <= 40

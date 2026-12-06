@@ -7,6 +7,7 @@
 class WifiManager {
 public:
     void begin();
+    void loop();
 
     bool connect();
     bool isConnected();
@@ -48,6 +49,8 @@ private:
     String edgeKey;
     String lastError;
     bool provisioningMode = false;
+    bool wasOnline = false;
+    uint32_t lastRetry = 0;
 
     void startProvisioningAP();
     bool waitForConnection(uint32_t timeoutMs);

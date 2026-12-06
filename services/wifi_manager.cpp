@@ -56,6 +56,27 @@ bool WifiManager::connect()
     return false;
 }
 
+void WifiManager::loop()
+{
+    const bool online=isConnected();
+    if(online){
+        if(!wasOnline){
+            provisioningMode=false;
+            lastError="";
+            configTime(0,0,"pool.ntp.org","time.nist.gov");
+            Serial.printf("WiFi restored RSSI=%d heap=%u\n",WiFi.RSSI(),unsigned(ESP.getFreeHeap()));
+        }
+        wasOnline=true;
+        return;
+    }
+    if(wasOnline){Serial.println("WiFi lost; local sensing continues");wasOnline=false;}
+    if(ssid.isEmpty() || uint32_t(millis()-lastRetry)<15000u)return;
+    lastRetry=millis();
+    WiFi.mode(WIFI_AP_STA);
+    WiFi.begin(ssid.c_str(),password.c_str());
+    Serial.println("WiFi reconnect requested");
+}
+
 void WifiManager::startProvisioningAP()
 {
     provisioningMode = true;

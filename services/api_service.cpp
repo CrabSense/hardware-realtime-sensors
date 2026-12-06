@@ -127,6 +127,8 @@ void ApiService::publish(const SensorData& data)
 #endif
     }
 
+    http.setConnectTimeout(3000);
+    http.setTimeout(4000);
     http.addHeader("Content-Type", "application/json");
     const String edgeKey = wifi->getEdgeKey();
     if (edgeKey.length() > 0)

@@ -120,6 +120,7 @@ void setup()
 
 void loop()
 {
+    wifi.loop();
     provisioning.loop();
     api.loop();
 
